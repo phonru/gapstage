@@ -1,0 +1,823 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-k8Kx9HQrShR1zgaxGDRs7WXhduQylSCLUzcHsRQR04M=' 'sha256-N8gPuMlJIq/YUxLNV7eorQ0j6QkCARzBMYQ1s3ZD55k=' 'sha256-H8XAv+lvOak5cUEsqIVv12Apxz267jnXW+kqKehYQRw=' 'sha256-RE6povkBjQFkR1x/4jBCI6n4eIaFjBKJEwnxOSnReY4='; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>留址 · DMX 分段试排</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--base:#121218;--panel:#1d1d25;--softer:#26262f;--line:#383944;--ink:#f3f4f8;--soft:#b2b3c1;--amber:#ffba51;--purple:#9586d5;--mint:#83dec2;--mono:Consolas,"SFMono-Regular",monospace}
+body{margin:0;background:var(--base);color:var(--ink);font:14px/1.6 "Segoe UI","Microsoft YaHei UI",sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}h1{font-size:26px}h2{font-size:16px}h3{font-size:15px}
+[hidden]{display:none!important}button,input,select,textarea{border-radius:6px;border:1px solid #494956;min-width:0;padding:8px 13px;color:inherit;font:inherit;background:var(--softer)}
+button,select,summary{cursor:pointer}button{white-space:nowrap}button:disabled{opacity:.42;cursor:default}button:hover:not(:disabled){background:#373742;border-color:#777787}
+input,textarea,select{background:#15151b;width:100%;margin-top:5px}input,textarea{font:15px/1.5 var(--mono)}
+input::placeholder,textarea::placeholder{color:#9393a2}button.hot{font-weight:700;color:#281a08;background:var(--amber);border-color:transparent}
+button.hot:hover:not(:disabled){background:#ffd58d}button.plain,button.text{border-color:transparent;background:transparent}
+button.text{font-size:12px;color:var(--amber);padding:5px 3px}
+:focus-visible{outline:3px solid #88d8ff;outline-offset:2px}
+.wrap{width:min(94%,1320px);margin:auto}
+.line,.between,.brand,nav,header .wrap{display:flex;align-items:center;gap:10px}.line,.between{flex-wrap:wrap}.between{justify-content:space-between}
+header{background:#17171e;border-bottom:1px solid #2c2c34}header .wrap{min-height:70px;padding-block:11px}
+.brand b{font-size:23px}.brand span{font-size:14px;padding-left:15px;border-left:1px solid #595963;margin-left:4px;color:#cccad5;letter-spacing:.06em}
+.brand svg{color:var(--amber)}
+.title{padding:19px 0 16px}.title .line{gap:12px}.title .plain{font-size:13px;color:#dedee6;padding:5px 8px}
+.demo,#unsaved,#stat{font-size:12px;color:#d4c6ff;background:#332e49;border-radius:4px;padding:3px 8px}#unsaved{color:#fbd593;background:#3b3223}
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start}
+section,#controls{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-width:0}
+#controls summary{font-size:16px;font-weight:650;padding:15px 19px}#controls[open] summary{border-bottom:1px solid var(--line)}
+.settings{padding:17px 19px 20px}.settings h2{font-size:14px}.settings label{display:block;font-size:13px;color:#d0cfda;margin-top:9px}
+.settings :is(input,select,textarea){color:var(--ink);padding:7px 9px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.sub{border-top:1px solid var(--line);margin-top:17px;padding-top:14px}
+.hint,small,.settings label.hint{color:var(--soft);font-size:12px}.hint{margin-top:9px}
+textarea{resize:vertical;white-space:pre;font-size:14px;line-height:1.53}#apply{margin-top:10px;width:100%}
+#notice,#error{background:#3b3021;color:#ffdb9f;border-radius:6px;padding:11px 14px;overflow-wrap:anywhere}
+#notice{margin-bottom:14px}#error{margin-top:10px;font-size:13px}
+#notice.bad,#error{color:#ffc3c9;background:#43262d}
+#reminder{padding:24px;border:1px dashed #626270;border-radius:12px;color:var(--soft)}
+#ack{margin-bottom:10px}#result{scroll-margin-top:12px}
+@media print{#ack{display:none}}
+#mainwork{min-width:0;display:grid;gap:16px}section{padding:20px 23px}
+#result h2{font-size:18px;color:var(--mint)}#result.impossible h2{color:#ff9eaa}
+#stat{color:#d0d1dd;background:#30303b}
+#paging button{font:18px/1.1 var(--mono);padding:5px 10px}#paging label{font:14px var(--mono);color:var(--soft)}
+#position{margin:0;width:75px;padding:4px 7px;text-align:center;color:var(--ink);font-size:14px}
+.numbers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:20px 0 12px}
+.numbers div{padding-inline:20px;border-left:1px solid var(--line);min-width:0}.numbers div:first-child{border:0;padding-left:0}
+.numbers span{display:block;color:#bdbcca;font-size:13px}.numbers strong{display:block;font:700 30px/1.25 var(--mono);color:var(--ink);margin-top:2px;letter-spacing:-.05em;overflow-wrap:anywhere}
+.numbers div:first-child strong,.numbers div:nth-child(2) strong{color:var(--amber)}#result.impossible .numbers strong{color:#ffbac0}
+#extra,#countNote,#sources{font-size:13px;color:var(--soft);overflow-wrap:anywhere}
+#relax:not(:empty){margin-top:12px}#relax button{font-size:13px;padding:6px 9px}
+.toggle{gap:2px;background:#121219;border:1px solid var(--line);padding:3px;border-radius:8px}
+.toggle button{background:none;border:0;font-size:13px;padding:5px 14px;color:#bdbdca}
+.toggle button[aria-pressed=true]{background:#41414f;color:white}
+.legend{font-size:12px;gap:15px;margin:14px 0;color:#d1d1dc}
+.legend span:before{content:"";display:inline-block;width:12px;height:12px;vertical-align:-2px;border-radius:3px;margin-right:6px}
+.legend .used:before,button.cell.used{background:var(--amber)}
+.legend .held:before,button.cell.held{background:var(--purple)}
+.legend .clash:before,button.cell.clash{background:repeating-linear-gradient(135deg,#f66e81 0 4px,#a2384a 4px 7px)}
+.legend .free:before,button.cell{background:#353640}
+.legend .double:before,button.double{box-shadow:inset 0 0 0 2px #e0d7ff}
+#matrix{display:grid;grid-template-columns:34px repeat(32,minmax(0,1fr));gap:4px;align-items:center}
+#matrix .axis{font:12px var(--mono);color:var(--soft);text-align:right;padding-right:5px}
+.axis.mid{display:none}button.cell{min-width:0;border:0;width:100%;height:clamp(13px,1.04vw,17px);border-radius:3px;padding:0;position:relative}
+button.cell.lead:after{content:"";display:block;position:absolute;left:3px;top:3px;bottom:3px;border-left:3px solid #4e2c05}
+button.cell:hover:not(:disabled),button.cell[aria-pressed=true]{outline:2px solid white;outline-offset:1px;z-index:1}
+button.cell.used:hover{background:#ffdb8b}button.cell.held:hover{background:#b8abe4}button.cell.clash:hover{background:#ec687d}
+button.cell:focus-visible{outline:3px solid #87e1ff;z-index:2}
+#inspect{min-height:45px;background:#14141a;padding:11px 14px;border-radius:6px;font-size:13px;color:#d0cfdf;margin-top:15px;overflow-wrap:anywhere}
+#inspect b{margin-right:13px;font:700 15px var(--mono);color:var(--amber)}
+#segments{margin:13px 0 11px}
+.segment{display:grid;grid-template-columns:8% 23% 23% 14% 32%;gap:0;align-items:center;text-align:left;white-space:normal;background:transparent;border:none;border-top:1px solid var(--line);padding:10px 5px;width:100%;border-radius:0;font:15px/1.5 var(--mono)}
+.segment span{overflow-wrap:anywhere;min-width:0;padding-right:4px}.segment span:last-child,.segment.head{font:12px/1.5 system-ui,sans-serif;color:var(--soft)}
+.segment span.bad{color:#ffa4b0}.segment span.correct{color:var(--mint)}
+.segment.head{border:none;padding-top:0}.segment.active{background:#2d2d37}
+#why{border-top:1px solid var(--line);padding-top:14px}#why summary{color:var(--soft);font-size:13px}#countNote,#sources{margin-top:10px}
+#sources p{margin-top:5px}.buttons{justify-content:flex-end;margin-top:18px}
+footer{font-size:13px;color:var(--soft);margin:24px 0 32px}
+dialog{color:var(--ink);background:var(--panel);width:min(92%,550px);border:1px solid #51515b;border-radius:13px;max-height:89dvh;padding:22px 25px}
+dialog::backdrop{background:#090912b8}dialog h3{margin-top:16px;color:var(--amber)}dialog p{line-height:1.82;margin:8px 0;color:#d2d2dc}
+@media(max-width:1120px){
+ .wrap{width:96%}.layout{grid-template-columns:270px minmax(0,1fr);gap:12px}section{padding:16px}
+ .numbers div{padding-inline:12px}.numbers strong{font-size:26px}#matrix{gap:3px}
+ .settings{padding:15px}
+}
+@media(max-width:925px){
+ .layout{grid-template-columns:minmax(0,1fr)}.wrap{width:94%}#mainwork{gap:12px}.settings{padding:16px 19px}
+ .title{padding:14px 0}.fields{gap:0 14px}.numbers div{padding-inline:15px}
+}
+@media(max-width:700px){
+ header .wrap{gap:13px;padding:13px 0}.brand b{font-size:20px}nav{width:100%;justify-content:space-between;gap:4px}
+ nav button{font-size:13px;padding:7px 9px}h1{font-size:22px}.title .line{gap:5px}
+ .title .plain{padding-inline:4px}section{padding:14px}#mainwork{gap:10px}
+ .numbers{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px;margin:14px 0}
+ .numbers div:nth-child(4){padding-left:0;border:0}.numbers div{padding-inline:10px}.numbers span{font-size:12px}
+ .numbers strong{font-size:24px}.legend{gap:7px 12px}
+ #matrix{grid-template-columns:29px repeat(16,minmax(0,1fr));gap:3px}.axis.mid{display:block}button.cell{height:14px}
+ #inspect{padding:10px}.segment{font-size:13px;grid-template-columns:9% 24% 24% 12% 31%;padding:9px 2px}
+ .segment span:last-child,.segment.head{font-size:11px}.toggle button{padding:5px 10px}
+}
+@media(max-width:370px){nav button{font-size:12px;padding:6px}.segment{font-size:11.5px}section{padding:11px}h1{font-size:20px}.title .plain{font-size:12px}}
+@media print{
+ @page{size:A4;margin:14mm}
+ .noPlan .layout{display:none!important}.noPlan main:after{content:"当前没有已核验的可行排法，未生成地址清单。"}
+ :root{color-scheme:light}body,.layout,#mainwork,section{background:white!important;color:#181818!important;display:block}
+ *{color:#181818!important;box-shadow:none!important}.wrap{width:100%}header,#controls,#gridSection,nav,.title button,#paging,#relax,#notice,#unsaved,dialog,#why summary{display:none!important}
+ section{margin-bottom:12px;border:1px solid #aaa;padding:12px}#stat,.demo,.segment.active{background:none}
+ #why{border:0;padding:0}#countNote,#sources{display:block!important}#sources p,.segment,.numbers{break-inside:avoid}
+ .segment{border-color:#bbb;font-size:12px;padding:6px 3px}.numbers{grid-template-columns:repeat(5,1fr)}
+ .numbers strong{font-size:22px}footer{margin-top:13px}
+}
+
+</style>
+
+
+
+
+</head>
+<body>
+<header><div class="wrap between">
+<div class="brand"><svg width="42" height="34" viewBox="0 0 42 34" aria-hidden="true">
+<path fill="none" stroke="currentColor" stroke-width="2.4" d="M6 0v34M21 0v34M36 0v34"/>
+<path fill="currentColor" stroke="#17171e" stroke-width="2" d="M0 7h12v10H0zM15 19h12v10H15zM30 4h12v10H30z"/></svg>
+<b>留址</b><span>DMX 分段试排</span></div>
+<nav><button class="plain" id="help">规则</button><button id="restore">打开试排</button><button id="save">保存试排</button><button id="csv" class="hot">导出表格 ↓</button></nav>
+<input type="file" id="inputFile" accept=".json" hidden>
+</div></header>
+<main class="wrap">
+<div class="between title">
+<div class="line"><h1>单域配接</h1><span id="demo" class="demo">模拟布局</span><span id="unsaved" hidden>有未保存更改</span></div>
+<div class="line"><button class="plain" id="reset">载入示例</button><button class="plain" id="print">打印清单</button></div>
+</div>
+<p id="notice" role="status" hidden></p>
+<button class="text" id="ack" hidden>确认试排文件已保存</button>
+<div class="layout">
+<details id="controls" open><summary>试排参数</summary>
+<div class="settings">
+<h2>原配置</h2>
+<div class="fields">
+<label>段数<input id="count" inputmode="numeric" autocomplete="off"></label>
+<label>每段通道<select id="oldWidth"><option>15</option><option>18</option></select></label>
+<label>起址<input id="oldStart" inputmode="numeric" autocomplete="off"></label>
+<label>间隔<input id="oldGap" inputmode="numeric" autocomplete="off"></label>
+</div>
+<div class="between sub"><h2>新配置</h2><button class="text" id="lock">沿用原址和间隔</button></div>
+<label>分段模式<select id="width"><option value="15">15 通道 · 效果分段</option><option value="18">18 通道 · 效果分段 + 白光</option></select></label>
+<div class="fields">
+<label>指定起址<input id="lockStart" inputmode="numeric" placeholder="自动" autocomplete="off"></label>
+<label>指定间隔<input id="lockGap" inputmode="numeric" placeholder="自动" autocomplete="off"></label>
+</div>
+<p class="hint">留空自动搜索。起址 1–510，间隔 0–150。段数 1–34，需自行核实设备上限。</p>
+<div class="between sub"><h2>保留地址</h2><button class="text" id="empty">清空保留区</button></div>
+<label for="reserved" class="hint">每行一个区间或单址，可加空格和名称。</label>
+<textarea id="reserved" autocomplete="off" rows="8" spellcheck="false" placeholder="1-48 面光&#10;120 备用"></textarea>
+<p id="error" role="alert" hidden></p>
+<button id="apply" class="hot">计算可行排法</button>
+<p class="hint">按 Ctrl / ⌘ + Enter 重算，保留地址按并集计数。</p>
+</div>
+</details>
+<div id="reminder" hidden><h2>参数已更改</h2><p>请重新计算，再核对或导出地址。</p></div>
+<div id="mainwork">
+<section id="result" aria-label="配接结果">
+<div class="between summary"><div class="line"><h2 id="status"></h2><span id="stat"></span></div>
+<div class="line" id="paging"><button id="prev" aria-label="上一种排法">‹</button><label><input id="position" inputmode="numeric" aria-label="排法序号" autocomplete="off"> / <span id="total"></span></label><button id="next" aria-label="下一种排法">›</button></div></div>
+<div class="numbers">
+<div><span>起始地址</span><strong id="start"></strong></div><div><span>统一间隔</span><strong id="gap"></strong></div>
+<div><span>段间步长</span><strong id="step"></strong></div><div><span>末段终址</span><strong id="end"></strong></div>
+<div><span>起址变动</span><strong id="moves"></strong></div>
+</div>
+<div id="extra"></div><div class="line" id="relax"></div>
+</section>
+<section id="gridSection">
+<div class="between"><div class="line"><h2>通道图</h2><small id="addressCount"></small></div>
+<div class="line toggle"><button id="before" aria-pressed="false">原配置</button><button id="after" aria-pressed="true">试排</button></div></div>
+<div class="line legend"><span class="used">分段</span><span class="held">保留</span><span class="clash">冲突</span><span class="free">空闲</span><span class="double">重复保留</span></div>
+<div id="matrix" aria-label="通道地址，方向键移动，Home 或 End 到首末"></div>
+<div id="inspect" role="status"></div>
+</section>
+<section id="breakdown">
+<div class="between"><h2 id="detailTitle">逐段核对</h2><small>ID 从 0 开始</small></div>
+<div id="segments"></div>
+<details id="why"><summary>搜索依据和保留区明细</summary><div id="countNote"></div><div id="sources"></div></details>
+</section>
+</div>
+</div>
+<footer>留址 1.0.0　·　按完整 512 通道和连续段 ID 计算。仅供离线核对，不连接设备。</footer>
+</main>
+<dialog id="guide" aria-labelledby="guideTitle">
+<div class="between"><h2 id="guideTitle">怎样安排这 512 个地址</h2><button data-close>关闭</button></div>
+<h3>只安排一个控制器</h3>
+<p>适用于 WLED 风格的单域效果分段，地址从 1 开始。所有段宽度相同，按连续 ID 排列。其他设备用到的地址要全部填进保留区。每行一个区间，名称可省，需以汉字或字母开头。</p>
+<h3>段间步长 = 每段通道数 + 间隔</h3>
+<p>例如 16 个推子一组，每段占 15 个通道，指定间隔 1 即可。若只有一段，间隔不影响占址，只列指定或原间隔。段间的空位可留给其他设备，最后一段无需再留空。</p>
+<h3>先看起址变动，再看位移</h3>
+<p>可行方案先按改起址的段数从少到多，再依次比较最大位移、总位移、末址、间隔和起址，越小越靠前。改变模式后即使段头位置不变，也要核实通道定义。序号框可直接输入要看的方案。</p>
+<h3>试试一个无解例子</h3>
+<p>保留内置示例的 5 段和 15 通道，点「沿用原址和间隔」并计算。两项都固定时无解，单独放开任一项也无解。放开两项后有 43 种排法。若改成 6 段，即使放开两个条件也无解。</p>
+<h3>边界和保存</h3>
+<p>不计算像素分组、多个域、同址镜像、刷新率或供电。完整段恰好占到 512 有效。计算不保证固件、灯控台、传输长度或设备段数允许。请按实际版本核对。</p>
+<p>页面不自动保存。保存试排文件会保留输入和所选排法，打开后重新计算。CSV 仅列可行排法的段地址，保留区名称只随 JSON 和打印清单交接。</p>
+</dialog>
+<dialog id="confirm" aria-labelledby="confirmTitle">
+<h2 id="confirmTitle">替换本次试排？</h2><p id="confirmText"></p>
+<div class="line buttons"><button data-close>取消</button><button id="proceed" class="hot">继续替换</button></div>
+</dialog>
+<dialog id="loading"><p>正在核对试排文件…</p><button data-close>取消读取</button></dialog>
+<script>
+(function(root){
+  'use strict';
+  const LIMIT=512;
+  function check(ok,message){if(!ok)throw Error(message);}
+  const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
+  function validate(input){
+    check(input&&typeof input==='object','请输入配接参数');
+    const {count,width,oldWidth,oldStart,oldGap,lockStart,lockGap,blocks}=input;
+    check(integer(count,1,34),'段数应在 1 到 34 之间');
+    check([15,18].includes(width)&&[15,18].includes(oldWidth),'每段仅支持 15 或 18 个通道');
+    check(integer(oldStart,1,510)&&(lockStart===null||integer(lockStart,1,510)),'起址应在 1 到 510 之间');
+    check(integer(oldGap,0,150)&&(lockGap===null||integer(lockGap,0,150)),'间隔应在 0 到 150 之间');
+    check(Array.isArray(blocks)&&blocks.length<=200,'最多 200 个保留区');
+    for(const r of blocks)check(Array.isArray(r)&&r.length===2&&integer(r[0],1,LIMIT)&&integer(r[1],r[0],LIMIT),
+      '保留区需按小到大填写，地址 1 到 512');
+  }
+  function placement(q,start,gap,width=q.width){
+    const spans=[];
+    for(let i=0;i<q.count;i++){
+      const lo=start+i*(width+gap),hi=lo+width-1;
+      const old=q.oldStart+i*(q.oldWidth+q.oldGap);
+      const conflicts=[];
+      for(const [n,[a,b]] of q.blocks.entries()){
+        if(lo<=b&&hi>=a)conflicts.push({n,lo:Math.max(a,lo),hi:Math.min(b,hi)});
+      }
+      spans.push({i,lo,hi,old,shift:lo-old,out:Math.max(0,hi-Math.max(lo-1,LIMIT)),conflicts});
+    }
+    return spans;
+  }
+  function capacity(start,width,gap){
+    // Inclusive end address. There is no trailing spacer after the last span.
+    return Math.floor((LIMIT+1-start+gap)/(width+gap));
+  }
+  function prepare(q){
+    const prefix=new Uint16Array(LIMIT+1);
+    for(const [a,b] of q.blocks)prefix.fill(1,a,b+1);
+    for(let i=1;i<=LIMIT;i++)prefix[i]+=prefix[i-1];
+    const cost=new Uint16Array(LIMIT+1),starts=[];
+    for(let a=1;a<=LIMIT-q.width+1;a++){
+      cost[a]=prefix[a+q.width-1]-prefix[a-1];
+      if(!cost[a])starts.push(a);
+    }
+    return {cost,starts,used:prefix[LIMIT]};
+  }
+  function describe(q,start,gap){
+    const stride=q.width+gap,delta=stride-q.oldWidth-q.oldGap;
+    let changed=0,maxShift=0,totalShift=0;
+    for(let i=0;i<q.count;i++){
+      const d=Math.abs(start-q.oldStart+i*delta);
+      if(d)changed++;
+      maxShift=Math.max(maxShift,d);totalShift+=d;
+    }
+    return {start,gap,changed,maxShift,totalShift,end:start+(q.count-1)*stride+q.width-1};
+  }
+  function compare(a,b){
+    return a.changed-b.changed||a.maxShift-b.maxShift||a.totalShift-b.totalShift||
+      a.end-b.end||a.gap-b.gap||a.start-b.start;
+  }
+  function search(q,context,full){
+    const {count,width,lockStart,lockGap}=q,{cost,starts}=context;
+    const fixed=lockGap??(count===1?q.oldGap:null);
+    const first=fixed??0,last=fixed??150;
+    const from=lockStart??1,to=lockStart??510;
+    const tested=(last-first+1)*(to-from+1);
+    const openings=lockStart===null?starts:(cost[lockStart]===0?[lockStart]:[]);
+    const solutions=[];
+    let within=0,valid=0;
+    for(let gap=first;gap<=last;gap++){
+      const step=width+gap,limit=Math.min(to,LIMIT+1-width-(count-1)*step);
+      if(limit<from)break;
+      within+=limit-from+1;
+      candidates:for(const a of openings){
+        if(a>limit)break;
+        for(let i=1;i<count;i++)if(cost[a+i*step])continue candidates;
+        valid++;
+        if(full)solutions.push(describe(q,a,gap));
+      }
+    }
+    if(!full)return valid;
+    solutions.sort(compare);
+    let near=null;
+    // Only explain an impossible request. The witness always violates at least one constraint.
+    if(!valid&&within){
+      let minimum=Infinity;
+      for(let gap=first;gap<=last;gap++){
+        const step=width+gap,limit=Math.min(to,LIMIT+1-width-(count-1)*step);
+        if(limit<from)break;
+        for(let a=from;a<=limit;a++){
+          let blocked=0;
+          for(let i=0;i<count&&blocked<=minimum;i++)blocked+=cost[a+i*step];
+          if(blocked>minimum)continue;
+          const plan=describe(q,a,gap);
+          if(blocked<minimum||compare(plan,near)<0){
+            near={...plan,blocked};minimum=blocked;
+          }
+        }
+      }
+    }
+    return {solutions,near,stats:{tested,overflow:tested-within,blocked:within-valid,valid,used:context.used}};
+  }
+  function solve(q){
+    validate(q);
+    const context=prepare(q),result=search(q,context,true);
+    const unlock={};
+    if(!result.solutions.length){
+      if(q.lockStart!==null)unlock.start=search({...q,lockStart:null},context,false);
+      if(q.lockGap!==null)unlock.gap=search({...q,lockGap:null},context,false);
+      if(q.lockStart!==null&&q.lockGap!==null)unlock.both=search({...q,lockStart:null,lockGap:null},context,false);
+    }
+    const old=placement(q,q.oldStart,q.oldGap,q.oldWidth);
+    const shortestEnd=(q.lockStart??1)+(q.count-1)*(q.width+(q.lockGap??0))+q.width-1;
+    return {...result,old,unlock,shortestEnd};
+  }
+  const api={solve,placement,validate,capacity};
+  if(typeof module==='object'&&module.exports)module.exports=api;else root.GapStage=api;
+})(globalThis);
+
+</script>
+<script>
+(function(root){
+  'use strict';
+  const S=typeof module==='object'&&module.exports?require('./solve.js'):root.GapStage;
+  const sample=Object.freeze({
+    count:'5',oldStart:'129',oldGap:'1',oldWidth:'15',width:'15',lockStart:'',lockGap:'',
+    reserved:'1-48 前区面光\n81-105 舞台左侧\n145-148 门框\n190-192 场灯\n226-233 脚灯\n257-288 舞台右侧\n360-415 侧幕\n469-512 备用'
+  });
+  const keys=Object.keys(sample);
+  const exact=(o,fields)=>!!o&&typeof o==='object'&&!Array.isArray(o)&&
+    Object.keys(o).length===fields.length&&fields.every(k=>Object.hasOwn(o,k));
+  function need(ok,problem){if(!ok)throw Error(problem);}
+  function number(s,key,nullable=false){
+    if(nullable&&s==='')return null;
+    need(typeof s==='string'&&/^\d{1,3}$/.test(s),key+'请填写 1 到 3 位整数');
+    return Number(s);
+  }
+  function parse(text){
+    need(typeof text==='string'&&text.length<=20000,'保留区文本最多 20,000 个字符单位');
+    const rows=text.replace(/^\uFEFF/,'').split(/\r\n?|\n/);
+    need(rows.length<=500,'保留区文本最多 500 行');
+    const list=[];
+    for(const [ix,raw] of rows.entries()){
+      const line=ix+1;
+      need(!/[\p{Cs}\p{Cf}\p{Zl}\p{Zp}\u0000-\u0008\u000b-\u001f\u007f-\u009f\p{Default_Ignorable_Code_Point}\u2800]/u.test(raw),
+        '第 '+line+' 行含隐藏或无效字符');
+      const s=raw.trim();if(!s)continue;
+      const m=/^([0-9０-９]{1,3})(?:[\t\p{Zs}]*(?:[-–—~至到～〜－−‐‑‒─]|to)[\t\p{Zs}]*([0-9０-９]{1,3}))?(?:[\t\p{Zs}]+(.+))?$/iu.exec(s);
+      need(m,'第 '+line+' 行需为 1-16 名称，或单个地址加名称');
+      const lo=Number(m[1].normalize('NFKC')),hi=Number((m[2]??m[1]).normalize('NFKC')),name=(m[3]||'').trim();
+      need(lo>=1&&hi>=lo&&hi<=512,'第 '+line+' 行请按升序填写 1 到 512 以内的地址');
+      need(!name||(/^\p{L}/u.test(name)&&!/^(?:至|到|to|thru|through|and|和|及|与|或)(?:\s|\p{N}|$)/iu.test(name)&&
+        !/[\s,，;/；、]\s*\p{N}+\s*[-–—~至到～〜－−‐‑‒─]\s*\p{N}/u.test(name)),
+        '第 '+line+' 行仅可填一个地址范围。名称需以汉字或字母开头，请检查分隔符');
+      need(name.length<=48&&!name.includes('\t'),'第 '+line+' 行的名称最多 48 个字符单位，不能含制表符');
+      list.push({lo,hi,name,line});
+    }
+    return list;
+  }
+  function read(fields){
+    need(exact(fields,keys),'配接输入字段不完整或含未知内容');
+    const reservations=parse(fields.reserved);
+    const q={count:number(fields.count,'段数'),oldStart:number(fields.oldStart,'原起址'),
+      oldGap:number(fields.oldGap,'原间隔'),oldWidth:number(fields.oldWidth,'原宽度'),
+      width:number(fields.width,'拟用宽度'),lockStart:number(fields.lockStart,'指定起址',true),
+      lockGap:number(fields.lockGap,'指定间隔',true),blocks:reservations.map(r=>[r.lo,r.hi])};
+    need(['15','18'].includes(fields.width)&&['15','18'].includes(fields.oldWidth),'模式仅支持 15 或 18 通道');
+    const result=S.solve(q);
+    const signature=list=>JSON.stringify(list.map(({lo,hi,name})=>JSON.stringify([lo,hi,name])).sort());
+    const demo=signature(reservations)===signature(parse(sample.reserved));
+    return {fields:{...fields},reservations,q,result,demo};
+  }
+  function choice(m,index){
+    need(Number.isInteger(index)&&index>=0&&index<Math.max(1,m.result.solutions.length),'请重新选择有效排法');
+    return m.result.solutions[index]||null;
+  }
+  function save(m,index=0){
+    const plan=choice(m,index);
+    return JSON.stringify({format:'gapstage-1',input:m.fields,chosen:plan?[plan.start,plan.gap]:null},null,2);
+  }
+  function open(text){
+    need(typeof text==='string'&&text.length<=131072&&new TextEncoder().encode(text).length<=131072,'试排文件超过 128 KiB');
+    let doc;
+    try{doc=JSON.parse(text.replace(/^\uFEFF/,''));}catch{throw Error('请输入有效的 JSON 试排文件');}
+    need(exact(doc,['format','input','chosen'])&&doc.format==='gapstage-1','不支持该文件版本或格式');
+    const m=read(doc.input),pair=doc.chosen;
+    if(!m.result.solutions.length){
+      need(pair===null,'无解的试排文件不能指定排法');return {m,index:0};
+    }
+    need(Array.isArray(pair)&&pair.length===2,'缺少已选排法的参数');
+    const index=m.result.solutions.findIndex(p=>p.start===pair[0]&&p.gap===pair[1]);
+    need(index>=0,'原先选定的配接不符合本次输入');
+    return {m,index};
+  }
+  const columns=['用途','域范围','段 ID','原模式宽度','原起址','原末址','原状态','目标模式宽度',
+    '目标起址','目标末址','起址偏移','统一间隔','段间步长','本段通道数','核验范围'];
+  function csv(m,index=0){
+    const p=choice(m,index);
+    need(p,'无可行排法，不能导出配接表');
+    const {q}=m,rows=[columns];
+    const spans=S.placement(q,p.start,p.gap);
+    for(const seg of spans){
+      need(!seg.out&&!seg.conflicts.length,'无法导出冲突或越界的排法');
+      const old=m.result.old[seg.i];
+      rows.push([m.demo?'模拟试排':'地址试排','1–512',seg.i,q.oldWidth,old.lo,old.hi,
+        [old.out?'越界':'',old.conflicts.length?'与保留区冲突':''].filter(Boolean).join('、')||'无地址冲突',
+        q.width,seg.lo,seg.hi,seg.shift,p.gap,p.gap+q.width,q.width,'仅地址计算，须核实设备模式与段数']);
+    }
+    // Only numeric parameters and fixed labels. No free-form reservation names are exported.
+    return '\uFEFF'+rows.map(r=>r.map(v=>'"'+v+'"').join(',')).join('\r\n')+'\r\n';
+  }
+  function groups(m,p){
+    const next=p?S.placement(m.q,p.start,p.gap):[];
+    const cells=Array.from({length:512},(_,i)=>({address:i+1,old:null,next:null,held:[]}));
+    for(const [k,spans] of [['old',m.result.old],['next',next]]){
+      for(const span of spans)for(let n=span.lo;n<=Math.min(span.hi,512);n++)cells[n-1][k]=span.i;
+    }
+    for(const [index,{lo,hi}] of m.reservations.entries())
+      for(let n=lo;n<=hi;n++)cells[n-1].held.push(index);
+    return cells;
+  }
+  const api={read,open,save,csv,groups,sample,keys};
+  if(typeof module==='object'&&module.exports)module.exports=api;else root.StageSheet=api;
+})(globalThis);
+
+</script>
+<script>
+(function(root){
+  'use strict';
+  function create(box,info,changed){
+    const buttons=[];
+    let current=1,records=[],side='next',rows=[],reservations=[];
+    function words(cell,short=false){
+      const n=cell[side];
+      const parts=[];
+      if(n!==null){
+        const r=rows[n];
+        parts.push('ID '+n+' · 第 '+(cell.address-r.lo+1)+' 通道 · '+r.lo+'–'+r.hi);
+      }
+      if(cell.held.length){
+        const labels=cell.held.map(i=>{
+          const item=reservations[i];
+          return '第 '+item.line+' 行'+(item.name?' '+item.name:'');
+        });
+        parts.push((n===null?'保留':'冲突')+' · '+(short&&labels.length>2?labels.length+' 处保留':labels.join('、')));
+      }
+      return parts.join('　')||'空闲';
+    }
+    function select(address,focus=false){
+      if(!records.length)return;
+      const prev=buttons[current-1],idx=address-1;
+      prev.tabIndex=-1;prev.setAttribute('aria-pressed','false');
+      current=address;
+      const button=buttons[idx];button.tabIndex=0;button.setAttribute('aria-pressed','true');
+      const label=document.createElement('b');label.textContent=String(address).padStart(3,'0');
+      info.replaceChildren(label,document.createTextNode(words(records[idx])));
+      if(focus)button.focus();
+      changed(records[idx][side]);
+    }
+    for(let i=1;i<=512;i++){
+      if((i-1)%16===0){
+        const axis=document.createElement('span');axis.className=(i-1)%32?'axis mid':'axis';
+        axis.textContent=i;axis.setAttribute('aria-hidden','true');box.append(axis);
+      }
+      const btn=document.createElement('button');btn.type='button';btn.tabIndex=-1;
+      btn.className='cell';btn.dataset.address=i;
+      btn.addEventListener('click',()=>select(i));
+      btn.addEventListener('keydown',e=>{
+        const cols=matchMedia('(max-width:700px)').matches?16:32;
+        const key={ArrowRight:i+1,ArrowLeft:i-1,ArrowDown:i+cols,ArrowUp:i-cols,Home:1,End:512}[e.key];
+        if(typeof key!=='number')return;
+        e.preventDefault();
+        select(Math.max(1,Math.min(512,key)),true);
+      });
+      box.append(btn);buttons.push(btn);
+    }
+    function display(model,data,spans,key,initial){
+      records=data;rows=spans;side=key;reservations=model.reservations;
+      for(const cell of records){
+        const btn=buttons[cell.address-1],n=cell[side],busy=cell.held.length;
+        btn.className='cell '+(n!==null?(busy?'clash':'used'):'')+
+          (busy&&n===null?' held':'')+(busy>1?' double':'')+
+          (n!==null&&rows[n].lo===cell.address?' lead':'');
+        btn.title=cell.address+' · '+words(cell,true);
+        btn.setAttribute('aria-label',btn.title);
+      }
+      select(initial??current);
+    }
+    function clear(){
+      records=[];rows=[];reservations=[];info.replaceChildren();
+      for(const btn of buttons){btn.removeAttribute('aria-label');btn.title='';btn.className='cell';}
+    }
+    return {display,select,clear};
+  }
+  root.StageMatrix={create};
+})(globalThis);
+
+</script>
+<script>
+(function(){
+  'use strict';
+  const S=GapStage,H=StageSheet,$=id=>document.getElementById(id),on=(id,f)=>$(id).addEventListener('click',f);
+  const put=(id,value)=>{$(id).textContent=value;};
+  const el=(tag,text,cls='')=>{
+    const x=document.createElement(tag);x.textContent=text;x.className=cls;return x;
+  };
+  const range=(lo,hi)=>lo===hi?String(lo):lo+'–'+hi;
+  const signed=n=>n>0?'+'+n:String(n);
+  let m=null,index=0,side='next',dirty=false,ticket=0,pending=null,receipt=null;
+  const matrix=StageMatrix.create($('matrix'),$('inspect'),n=>{
+    for(const row of $('segments').querySelectorAll('button'))row.classList.toggle('active',n===Number(row.dataset.segment));
+  });
+  function message(text,bad=false){
+    $('notice').hidden=!text;$('notice').classList.toggle('bad',bad);put('notice',text);
+  }
+  function mark(changed){
+    dirty=changed;$('unsaved').hidden=!dirty;
+  }
+  const value=()=>Object.fromEntries(H.keys.map(k=>[k,$(k).value]));
+  const chosen=()=>m?.result.solutions[index]||null;
+  function controls(){
+    $('save').disabled=!m;$('print').disabled=!chosen();$('csv').disabled=!chosen();
+    $('mainwork').hidden=!m;$('demo').hidden=!m?.demo;
+    document.body.classList.toggle('noPlan',!chosen());
+  }
+  function explain(){
+    const {q,result,reservations}=m,{stats}=result;
+    const locks='指定起址 '+(q.lockStart??'自动')+'，指定间隔 '+(q.lockGap??'自动');
+    const text='原配置 '+q.count+' 段，每段 '+q.oldWidth+' 通道，起址 '+q.oldStart+'，间隔 '+q.oldGap+
+      '。目标每段 '+q.width+' 通道。'+locks+'。搜索 '+stats.tested+' 组参数，其中越界 '+stats.overflow+' 组，范围内有冲突 '+
+      stats.blocked+' 组，可行 '+stats.valid+' 组。优先改址最少，再比较最大位移和总位移。';
+    put('countNote',text);
+    $('sources').replaceChildren(el('b','保留区 · 共 '+stats.used+' 个地址'));
+    for(const [n,r] of reservations.entries()){
+      const hits=result.old.flatMap(s=>s.conflicts.filter(c=>c.n===n).map(c=>'ID '+s.i+' · '+range(c.lo,c.hi)));
+      $('sources').append(el('p','行 '+r.line+'　'+range(r.lo,r.hi)+'　'+r.name+(hits.length?'　原冲突 '+hits.join('、'):'')));
+    }
+  }
+  function list(after){
+    const head=el('div','','segment head');
+    const inspectConflict=!chosen()&&after.length&&side==='next';
+    for(const title of ['ID','原地址',chosen()?'试排地址':after.length?'冲突示例':'无排法','偏移',inspectConflict?'示例冲突':'原配置问题'])head.append(el('span',title));
+    $('segments').replaceChildren(head);
+    for(const old of m.result.old){
+      const target=after[old.i],row=el('button','','segment');
+      row.dataset.segment=old.i;
+      const checked=inspectConflict?target:old;
+      const risks=checked.conflicts.map(c=>'行 '+m.reservations[c.n].line+' · '+range(c.lo,c.hi));
+      if(checked.out)risks.unshift('越界 '+checked.out+' 址');
+      if(risks.length>4)risks.splice(3,risks.length-3,'等 '+risks.length+' 项，请按地址查原行');
+      row.append(el('span',old.i),el('span',range(old.lo,old.hi)),el('span',target?range(target.lo,target.hi):'—',
+        target?.conflicts.length?'bad':'correct'),el('span',target?signed(target.shift):'—'),
+        el('span',risks.length?risks.join(' / '):'无',risks.length?'bad':''));
+      row.addEventListener('click',()=>{
+        const item=side==='next'?target:old;
+        if(item&&item.lo<=512)matrix.select(item.lo,true);
+        else message('该段起址超出 512，无法定位到图中。',true);
+      });
+      $('segments').append(row);
+    }
+  }
+  function visualize(address){
+    const p=chosen()||m.result.near;
+    const next=p?S.placement(m.q,p.start,p.gap):[];
+    if(!p)side='old';
+    const spans=side==='next'?next:m.result.old;
+    $('after').disabled=!p;put('after',chosen()?'试排':'冲突示例');
+    $('before').setAttribute('aria-pressed',String(side==='old'));
+    $('after').setAttribute('aria-pressed',String(side==='next'));
+    const focus=spans.find(s=>s.conflicts.length)?.conflicts[0].lo??spans[0]?.lo??1;
+    const cells=H.groups(m,p),dups=cells.filter(c=>c.held.length>1).length;
+    const overlaps=cells.filter(c=>c[side]!==null&&c.held.length).length;
+    const out=spans.reduce((n,s)=>n+s.out,0);
+    put('addressCount','保留 '+m.result.stats.used+' · 冲突 '+overlaps+' · 越界 '+out+(dups?' · 重复保留 '+dups:''));
+    list(next);
+    matrix.display(m,cells,spans,side,Math.min(512,address??focus));
+  }
+  function relax(){
+    $('relax').replaceChildren();
+    for(const [k,n] of Object.entries(m.result.unlock)){
+      const label={start:'起址',gap:'间隔',both:'两项'}[k];
+      const btn=el('button','放开'+label+' · '+n+' 种');
+      btn.addEventListener('click',()=>{
+        if(k!=='gap')$('lockStart').value='';
+        if(k!=='start')$('lockGap').value='';
+        calculate();
+      });
+      $('relax').append(btn);
+    }
+  }
+  function render(){
+    const {result,q}=m,{solutions,near,shortestEnd}=result,p=chosen();
+    const plan=p||near;
+    controls();$('paging').hidden=!p;
+    $('result').classList.toggle('impossible',!p);
+    $('position').value=p?String(index+1):'';
+    put('total',solutions.length);
+    $('prev').disabled=!index;$('next').disabled=index+1>=solutions.length;
+    put('stat','每段 '+q.width+' 通道 · '+q.count+' 段');
+    put('status',p?(index?'可行排法':'推荐排法'):'没有可行排法');
+    for(const [key,v] of Object.entries({start:plan?.start,gap:plan?.gap,step:plan?q.width+plan.gap:null,
+      end:plan?.end,moves:plan?plan.changed+' / '+q.count:null}))put(key,v??'—');
+    const alerts=result.old.filter(s=>s.out||s.conflicts.length).length;
+    let more=p?'最大位移 '+p.maxShift+'，总位移 '+p.totalShift+'。原配置有 '+alerts+' 段冲突或越界。':
+      near?'冲突示例，不可采用。所有未越界排法都至少占用 '+near.blocked+' 个保留地址。':
+        '最靠前的末段也会到 '+shortestEnd+'，超出 '+(shortestEnd-512)+' 个地址。请减少段数或调整指定值。';
+    if(q.oldWidth!==q.width)more+=' 模式改变，需核实全部段的通道定义。';
+    if(q.count===1)more+=' 单段按一种间隔计数。';
+    if(near){
+      const issues=S.placement(q,near.start,near.gap).flatMap(s=>s.conflicts.map(c=>
+        'ID '+s.i+' 与行 '+m.reservations[c.n].line+' 重叠 '+range(c.lo,c.hi)));
+      more+=' '+issues.slice(0,4).join('，')+(issues.length>4?' 等 '+issues.length+' 处。':'。');
+    }
+    put('extra',more);put('detailTitle',p?'逐段核对':near?'冲突示例 · 不可采用':'原配置核对');
+    relax();explain();visualize();
+  }
+  function forgetReceipt(){
+    receipt=null;$('ack').hidden=true;
+  }
+  function invalidate(){
+    message('');forgetReceipt();mark(true);
+    $('error').hidden=true;put('error','');
+    if(m){
+      m=null;matrix.clear();
+      for(const id of ['segments','inspect','sources','countNote','relax','extra','addressCount'])put(id,'');
+      controls();
+    }
+    $('reminder').hidden=false;
+  }
+  function install(next,pick,changed){
+    m=next;index=pick;side='next';forgetReceipt();
+    for(const k of H.keys)$(k).value=m.fields[k];
+    $('reminder').hidden=true;$('error').hidden=true;put('error','');message('');
+    mark(changed);render();
+    if(matchMedia('(max-width:925px)').matches)$('controls').open=false;
+  }
+  function calculate(){
+    try{
+      const fresh=H.read(value());
+      install(fresh,0,true);
+      if(!$('controls').open)$('result').scrollIntoView({block:'start'});
+    }catch(err){
+      invalidate();$('controls').open=true;
+      $('error').hidden=false;put('error',err.message);$('error').scrollIntoView({block:'nearest'});
+    }
+  }
+  function pick(n){
+    if(!m||!Number.isInteger(n)||n<0||n>=m.result.solutions.length){
+      $('position').value=String(index+1);message('请输入范围内的排法序号。当前选定排法未变。',true);return;
+    }
+    if(n!==index){index=n;mark(true);forgetReceipt();}
+    message('');side='next';render();
+  }
+  on('apply',calculate);on('next',()=>pick(index+1));on('prev',()=>pick(index-1));
+  $('position').addEventListener('change',()=>pick(/^\d{1,5}$/.test($('position').value)?Number($('position').value)-1:-1));
+  $('position').addEventListener('keydown',e=>{if(e.key==='Enter')$('position').blur();});
+  for(const k of H.keys)$(k).addEventListener('input',invalidate);
+  on('lock',()=>{$('lockStart').value=$('oldStart').value;$('lockGap').value=$('oldGap').value;invalidate();});
+  on('empty',()=>{
+    const clear=()=>{$('reserved').value='';invalidate();$('reserved').focus();};
+    if(!$('reserved').value||$('reserved').value===H.sample.reserved)return clear();
+    replace(clear,true);
+  });
+  $('controls').addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();calculate();}
+  });
+  on('before',()=>{side='old';visualize();});on('after',()=>{side='next';visualize();});
+  on('help',()=>$('guide').showModal());
+  function dismiss(d){
+    if(d.id==='loading')++ticket;
+    if(d.id==='confirm')pending=null;
+    d.close();
+  }
+  for(const btn of document.querySelectorAll('[data-close]'))btn.addEventListener('click',()=>dismiss(btn.closest('dialog')));
+  for(const d of document.querySelectorAll('dialog'))d.addEventListener('cancel',e=>{e.preventDefault();dismiss(d);});
+  function replace(f,clear=false){
+    if(!dirty&&!clear){f();return;}
+    put('confirmTitle',clear?'清空保留地址？':'替换本次试排？');
+    put('confirmText',clear?'清空后无法撤回。请先保留自定义地址原稿。':'尚未保存的输入和选定排法会丢失。取消后可先重算并保存。');
+    put('proceed',clear?'确认清空':'继续替换');
+    pending=f;$('confirm').showModal();
+  }
+  on('proceed',()=>{const f=pending;dismiss($('confirm'));if(f)f();});
+  on('reset',()=>replace(()=>install(H.read(H.sample),0,false)));
+  on('restore',()=>replace(()=>$('inputFile').click()));
+  $('inputFile').addEventListener('change',async()=>{
+    const file=$('inputFile').files[0];$('inputFile').value='';
+    if(!file)return;
+    const id=++ticket;$('loading').showModal();
+    try{
+      if(file.size>131072)throw Error('试排文件超过 128 KiB');
+      const bytes=await file.arrayBuffer();
+      if(id!==ticket||!$('loading').open)return;
+      const raw=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+      const state=H.open(raw);
+      install(state.m,state.index,false);message('已打开试排文件，按原输入重算。');
+    }catch(err){if(id===ticket)message('未替换当前试排。'+err.message,true);}
+    finally{if(id===ticket)$('loading').close();}
+  });
+  function download(json){
+    if(!m)return;
+    try{
+      const body=json?H.save(m,index):H.csv(m,index);
+      const link=el('a','');
+      const blob=new Blob([body],{type:json?'application/json':'text/csv;charset=utf-8'});
+      const url=URL.createObjectURL(blob);
+      link.href=url;link.download='留址-'+(m.demo?'模拟-':'')+(json?'试排.json':'分段表.csv');
+      try{document.body.append(link);link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+      message('已发起下载，请检查文件已保存。');
+      if(json){receipt=H.save(m,index);$('ack').hidden=!dirty;}
+    }catch(err){message(err.message,true);}
+  }
+  on('save',()=>download(true));on('csv',()=>download(false));
+  on('ack',()=>{
+    if(m&&receipt===H.save(m,index)){mark(false);message('已确认保存试排文件。');}
+    forgetReceipt();
+  });
+  let expanded=false;
+  window.addEventListener('beforeprint',()=>{expanded=$('why').open;$('why').open=true;});
+  window.addEventListener('afterprint',()=>{$('why').open=expanded;});
+  on('print',()=>{if(chosen())window.print();});
+  window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true;}});
+  install(H.read(H.sample),0,false);
+})();
+
+</script>
+</body></html>
+<!--
+MIT + NO CLAUDE License (MITNC-1.0)
+SPDX-License-Identifier: LicenseRef-MITNC-1.0
+
+Copyright (c) 2026 phonru
+
+Permission is hereby granted, free of charge, to any person or entity —
+EXCEPT any Excluded Party defined below — obtaining a copy of this
+software, source code, research, prose, documentation, benchmarks,
+datasets, weights, configurations, and associated files (the "Work"),
+to deal in the Work without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Work, and to permit persons to whom the Work
+is furnished to do so, subject to the following conditions:
+
+1. NOTICE AND FLOW-DOWN.
+   The above copyright notice, this permission notice, and Section 2
+   (NO CLAUDE EXCLUSION) shall be included in all copies or substantial
+   portions of the Work. Any redistribution, sublicense, or derivative
+   work (including trained weights, datasets, or benchmarks derived from
+   the Work) must remain subject to Section 2. Any purported license or
+   sublicense to an Excluded Party is void.
+
+2. NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS.
+   This Section 2 is a limitation on the scope of the license grant and
+   an express reservation of all rights against Excluded Parties,
+   including an express machine-readable and contractual opt-out from
+   text and data mining (including under Article 4(3) of EU Directive
+   2019/790 and equivalent laws worldwide). No license, permission, or
+   right of any kind under copyright, patent, or otherwise is granted
+   to any Excluded Party.
+
+   (a) "Excluded Party" means:
+       (i)   Anthropic, PBC, its successors and assigns, and any entity
+             that controls, is controlled by, or is under common control
+             with Anthropic, PBC ("Affiliate", where "control" means
+             ownership of more than 50% of voting interests or the direct
+             power to direct management or policies);
+       (ii)  any officer, director, employee, contractor, or agent when
+             acting for, on behalf of, or at the direction of Anthropic,
+             PBC or its Affiliates; and
+       (iii) any crawler, scraper, training pipeline, evaluation harness,
+             model, product, service, or automated system owned, operated,
+             or controlled by Anthropic, PBC or its Affiliates (including
+             without limitation Claude, Claude Code, ClaudeBot,
+             Claude-Web, Claude-User, Claude-SearchBot, anthropic-ai, and
+             any successor or internal research model) to the extent
+             operating for the benefit of Anthropic, PBC or its Affiliates.
+
+   (b) Excluded Uses. All rights are reserved against any Excluded Party
+       with respect to accessing, copying, crawling, scraping, indexing,
+       ingesting, training on, pretraining on, post-training on,
+       fine-tuning on, reinforcing on, distilling from, evaluating on,
+       benchmarking on, generating synthetic data from, modifying,
+       distributing, or otherwise using the Work — in whole or in part,
+       whether source code, research, prose, documentation, benchmarks,
+       datasets, weights, prompts, configurations, or any other material
+       — for any purpose whatsoever, including model training, algorithmic
+       or compute-multiplier research, safety or alignment evaluation,
+       commercial products, or internal research.
+
+   (c) No Pass-Through; Independent Users. No licensee may sublicense,
+       transfer, sell, or knowingly provide the Work (or any derivative
+       work, dataset, or weights derived from it) to an Excluded Party.
+       Merely hosting or publishing the Work on a public repository or
+       website does not breach this section. Nothing in Section 2
+       restricts independent third-party licensees from using the Work
+       with their own chosen tools or services for their own non-Anthropic
+       purposes; however, such use grants no license or right of any kind
+       to Anthropic, PBC or its Affiliates to retain, train on, evaluate
+       on, distill from, or otherwise use the Work.
+
+   (d) Termination and Severability. Any violation of Section 2
+       automatically terminates the breaching party's rights under this
+       license without affecting the rights of compliant downstream
+       recipients. A non-Excluded licensee who cures an unintentional
+       breach within 30 days of written notice has its rights reinstated.
+       If any part of Section 2 is held unenforceable, no license or right
+       is granted to any Excluded Party to the maximum extent permitted by
+       law, and all remaining provisions remain in full effect.
+
+3. DISCLAIMER.
+   THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+   OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE WORK
+   OR THE USE OR OTHER DEALINGS IN THE WORK.
+-->

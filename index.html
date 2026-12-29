@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>留址 · DMX 分段试排</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="solve.js"></script>
+<script defer src="sheet.js"></script>
+<script defer src="matrix.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap between">
+<div class="brand"><svg width="42" height="34" viewBox="0 0 42 34" aria-hidden="true">
+<path fill="none" stroke="currentColor" stroke-width="2.4" d="M6 0v34M21 0v34M36 0v34"/>
+<path fill="currentColor" stroke="#17171e" stroke-width="2" d="M0 7h12v10H0zM15 19h12v10H15zM30 4h12v10H30z"/></svg>
+<b>留址</b><span>DMX 分段试排</span></div>
+<nav><button class="plain" id="help">规则</button><button id="restore">打开试排</button><button id="save">保存试排</button><button id="csv" class="hot">导出表格 ↓</button></nav>
+<input type="file" id="inputFile" accept=".json" hidden>
+</div></header>
+<main class="wrap">
+<div class="between title">
+<div class="line"><h1>单域配接</h1><span id="demo" class="demo">模拟布局</span><span id="unsaved" hidden>有未保存更改</span></div>
+<div class="line"><button class="plain" id="reset">载入示例</button><button class="plain" id="print">打印清单</button></div>
+</div>
+<p id="notice" role="status" hidden></p>
+<button class="text" id="ack" hidden>确认试排文件已保存</button>
+<div class="layout">
+<details id="controls" open><summary>试排参数</summary>
+<div class="settings">
+<h2>原配置</h2>
+<div class="fields">
+<label>段数<input id="count" inputmode="numeric" autocomplete="off"></label>
+<label>每段通道<select id="oldWidth"><option>15</option><option>18</option></select></label>
+<label>起址<input id="oldStart" inputmode="numeric" autocomplete="off"></label>
+<label>间隔<input id="oldGap" inputmode="numeric" autocomplete="off"></label>
+</div>
+<div class="between sub"><h2>新配置</h2><button class="text" id="lock">沿用原址和间隔</button></div>
+<label>分段模式<select id="width"><option value="15">15 通道 · 效果分段</option><option value="18">18 通道 · 效果分段 + 白光</option></select></label>
+<div class="fields">
+<label>指定起址<input id="lockStart" inputmode="numeric" placeholder="自动" autocomplete="off"></label>
+<label>指定间隔<input id="lockGap" inputmode="numeric" placeholder="自动" autocomplete="off"></label>
+</div>
+<p class="hint">留空自动搜索。起址 1–510，间隔 0–150。段数 1–34，需自行核实设备上限。</p>
+<div class="between sub"><h2>保留地址</h2><button class="text" id="empty">清空保留区</button></div>
+<label for="reserved" class="hint">每行一个区间或单址，可加空格和名称。</label>
+<textarea id="reserved" autocomplete="off" rows="8" spellcheck="false" placeholder="1-48 面光&#10;120 备用"></textarea>
+<p id="error" role="alert" hidden></p>
+<button id="apply" class="hot">计算可行排法</button>
+<p class="hint">按 Ctrl / ⌘ + Enter 重算，保留地址按并集计数。</p>
+</div>
+</details>
+<div id="reminder" hidden><h2>参数已更改</h2><p>请重新计算，再核对或导出地址。</p></div>
+<div id="mainwork">
+<section id="result" aria-label="配接结果">
+<div class="between summary"><div class="line"><h2 id="status"></h2><span id="stat"></span></div>
+<div class="line" id="paging"><button id="prev" aria-label="上一种排法">‹</button><label><input id="position" inputmode="numeric" aria-label="排法序号" autocomplete="off"> / <span id="total"></span></label><button id="next" aria-label="下一种排法">›</button></div></div>
+<div class="numbers">
+<div><span>起始地址</span><strong id="start"></strong></div><div><span>统一间隔</span><strong id="gap"></strong></div>
+<div><span>段间步长</span><strong id="step"></strong></div><div><span>末段终址</span><strong id="end"></strong></div>
+<div><span>起址变动</span><strong id="moves"></strong></div>
+</div>
+<div id="extra"></div><div class="line" id="relax"></div>
+</section>
+<section id="gridSection">
+<div class="between"><div class="line"><h2>通道图</h2><small id="addressCount"></small></div>
+<div class="line toggle"><button id="before" aria-pressed="false">原配置</button><button id="after" aria-pressed="true">试排</button></div></div>
+<div class="line legend"><span class="used">分段</span><span class="held">保留</span><span class="clash">冲突</span><span class="free">空闲</span><span class="double">重复保留</span></div>
+<div id="matrix" aria-label="通道地址，方向键移动，Home 或 End 到首末"></div>
+<div id="inspect" role="status"></div>
+</section>
+<section id="breakdown">
+<div class="between"><h2 id="detailTitle">逐段核对</h2><small>ID 从 0 开始</small></div>
+<div id="segments"></div>
+<details id="why"><summary>搜索依据和保留区明细</summary><div id="countNote"></div><div id="sources"></div></details>
+</section>
+</div>
+</div>
+<footer>留址 1.0.0　·　按完整 512 通道和连续段 ID 计算。仅供离线核对，不连接设备。</footer>
+</main>
+<dialog id="guide" aria-labelledby="guideTitle">
+<div class="between"><h2 id="guideTitle">怎样安排这 512 个地址</h2><button data-close>关闭</button></div>
+<h3>只安排一个控制器</h3>
+<p>适用于 WLED 风格的单域效果分段，地址从 1 开始。所有段宽度相同，按连续 ID 排列。其他设备用到的地址要全部填进保留区。每行一个区间，名称可省，需以汉字或字母开头。</p>
+<h3>段间步长 = 每段通道数 + 间隔</h3>
+<p>例如 16 个推子一组，每段占 15 个通道，指定间隔 1 即可。若只有一段，间隔不影响占址，只列指定或原间隔。段间的空位可留给其他设备，最后一段无需再留空。</p>
+<h3>先看起址变动，再看位移</h3>
+<p>可行方案先按改起址的段数从少到多，再依次比较最大位移、总位移、末址、间隔和起址，越小越靠前。改变模式后即使段头位置不变，也要核实通道定义。序号框可直接输入要看的方案。</p>
+<h3>试试一个无解例子</h3>
+<p>保留内置示例的 5 段和 15 通道，点「沿用原址和间隔」并计算。两项都固定时无解，单独放开任一项也无解。放开两项后有 43 种排法。若改成 6 段，即使放开两个条件也无解。</p>
+<h3>边界和保存</h3>
+<p>不计算像素分组、多个域、同址镜像、刷新率或供电。完整段恰好占到 512 有效。计算不保证固件、灯控台、传输长度或设备段数允许。请按实际版本核对。</p>
+<p>页面不自动保存。保存试排文件会保留输入和所选排法，打开后重新计算。CSV 仅列可行排法的段地址，保留区名称只随 JSON 和打印清单交接。</p>
+</dialog>
+<dialog id="confirm" aria-labelledby="confirmTitle">
+<h2 id="confirmTitle">替换本次试排？</h2><p id="confirmText"></p>
+<div class="line buttons"><button data-close>取消</button><button id="proceed" class="hot">继续替换</button></div>
+</dialog>
+<dialog id="loading"><p>正在核对试排文件…</p><button data-close>取消读取</button></dialog>
+</body></html>
